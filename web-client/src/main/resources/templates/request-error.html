@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Không thể hoàn tất yêu cầu · Bếp &amp; Bàn</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<main class="document-shell">
+  <section class="panel request-error">
+    <p class="eyebrow">YÊU CẦU CHƯA ĐƯỢC THỰC HIỆN</p>
+    <h1>Kiểm tra lại thao tác</h1>
+    <p class="lede" th:text="${message}">Trạng thái hiện tại không cho phép thao tác này.</p>
+    <a class="text-link" th:href="@{/}">Trở về điều hành</a>
+  </section>
+</main>
+</body>
+</html>

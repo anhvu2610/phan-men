@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="|Hóa đơn #${order.id()} · Bếp &amp; Bàn|">Hóa đơn · Bếp &amp; Bàn</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<main class="invoice-shell">
+  <div class="invoice-actions">
+    <a class="back-link" th:href="@{/orders/{id}(id=${order.id()})}">Trở về chi tiết đơn</a>
+    <button type="button" class="print-button" onclick="window.print()">In hóa đơn</button>
+  </div>
+  <article class="invoice-paper">
+    <header class="invoice-head">
+      <div class="brand invoice-brand">
+        <span class="brand-mark" aria-hidden="true">B</span>
+        <span>Bếp &amp; Bàn<small>Nhà hàng · Tầng trệt</small></span>
+      </div>
+      <span class="invoice-kind">HÓA ĐƠN</span>
+    </header>
+    <div class="invoice-meta">
+      <div><span>Mã đơn</span><strong th:text="|#${order.id()}|">#1</strong></div>
+      <div><span>Bàn</span><strong th:text="${order.tableId()}">A01</strong></div>
+      <div><span>Thời gian</span><strong th:text="${#temporals.format(order.createdAt(), 'dd/MM/yyyy HH:mm')}">05/12/2026 10:00</strong></div>
+      <div><span>Thanh toán</span><strong th:text="${order.paymentStatus() == 'SUCCEEDED' ? 'Đã thanh toán' : 'Chưa thanh toán'}">Chưa thanh toán</strong></div>
+    </div>
+    <table class="invoice-lines">
+      <thead>
+      <tr><th>Món</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr>
+      </thead>
+      <tbody>
+      <tr th:each="line : ${order.items()}">
+        <td th:text="${line.itemName()}">Phở bò</td>
+        <td th:text="${line.quantity()}">1</td>
+        <td th:text="|${#numbers.formatDecimal(line.unitPrice(), 0, 'COMMA', 0, 'POINT')} đ|">69.000 đ</td>
+        <td th:text="|${#numbers.formatDecimal(line.lineTotal(), 0, 'COMMA', 0, 'POINT')} đ|">69.000 đ</td>
+      </tr>
+      </tbody>
+    </table>
+    <div class="invoice-total">
+      <span>Tổng thanh toán</span>
+      <strong th:text="|${#numbers.formatDecimal(order.totalAmount(), 0, 'COMMA', 0, 'POINT')} đ|">69.000 đ</strong>
+    </div>
+    <p class="invoice-note">Cảm ơn quý khách. Hẹn gặp lại tại Bếp &amp; Bàn.</p>
+  </article>
+</main>
+</body>
+</html>

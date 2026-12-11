@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bếp &amp; Bàn | Điều hành nhà hàng</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div class="shell">
+  <aside class="rail" aria-label="Điều hướng chính">
+    <a class="brand" th:href="@{/}">
+      <span class="brand-mark" aria-hidden="true">B</span>
+      <span>Bếp &amp; Bàn<small>Điều hành nhà hàng</small></span>
+    </a>
+    <nav>
+      <a class="nav-link active" th:href="@{/#kitchen}">Hàng chờ bếp</a>
+      <a class="nav-link" th:href="@{/#tables}">Sơ đồ bàn</a>
+      <a class="nav-link" th:href="@{/#menu}">Thực đơn</a>
+      <a class="nav-link" th:href="@{/#new-order}">Tạo đơn</a>
+    </nav>
+    <p class="rail-note">Ca phục vụ hôm nay<br><strong>Trưa · 10:00–14:00</strong></p>
+  </aside>
+
+  <main class="workspace">
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">NHÀ HÀNG · TẦNG TRỆT</p>
+        <h1>Nhịp phục vụ hôm nay</h1>
+        <p class="lede">Theo dõi thứ tự bếp, thời gian chờ và trạng thái từng bàn.</p>
+      </div>
+      <div class="service-mark">
+        <span class="service-dot"></span>
+        <span th:if="${demo}">Chế độ xem trước</span>
+        <span th:unless="${demo}">Đang kết nối dịch vụ</span>
+      </div>
+    </header>
+
+    <div class="demo-banner" th:if="${demo}">
+      <strong>Chế độ xem trước</strong>
+      <span>Dữ liệu minh họa chỉ nằm trong trình duyệt.</span>
+    </div>
+
+    <section class="notice" th:if="${createdOrder != null}" aria-live="polite">
+      <strong>Đơn đã được tạo.</strong>
+      <span th:text="|Mã đơn #${createdOrder.id()} · ${#lists.size(createdOrder.items())} món|"></span>
+      <span th:text="|Tổng ${#numbers.formatDecimal(createdOrder.totalAmount(), 0, 'COMMA', 0, 'POINT')} đ|"></span>
+    </section>
+
+    <section class="kitchen-section" id="kitchen" aria-labelledby="kitchen-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">PHIẾU THEO THỨ TỰ GỌI MÓN</p>
+          <h2 id="kitchen-title">Hàng chờ bếp</h2>
+        </div>
+        <p class="queue-rule">Đơn đến trước được xử lý trước · thời gian tính theo món và số lượng</p>
+      </div>
+      <div class="queue-list" th:if="${!#lists.isEmpty(kitchenQueue)}">
+        <article class="queue-ticket"
+                 th:each="ticket : ${kitchenQueue}"
+                 th:classappend="${' status-' + #strings.toLowerCase(ticket.status())}">
+          <div class="queue-index" th:text="${ticket.queuePosition() > 0 ? '#' + ticket.queuePosition() : '✓'}">#1</div>
+          <div class="ticket-content">
+            <div class="ticket-heading">
+              <div>
+                <h3 th:text="|Đơn #${ticket.id()} · Bàn ${ticket.tableId()}|">Đơn #1 · Bàn 1</h3>
+                <span class="ticket-status" th:text="${ticket.status()}">CREATED</span>
+              </div>
+              <div class="ticket-time" th:if="${ticket.status() != 'READY'}">
+                <strong th:text="|${ticket.estimatedWaitMinutes()} phút|">15 phút</strong>
+                <span>ước tính đến khi sẵn sàng</span>
+              </div>
+              <div class="ticket-time ready-time" th:if="${ticket.status() == 'READY'}">
+                <strong>Đã xong</strong>
+                <span>báo bàn mang món</span>
+              </div>
+            </div>
+            <ul class="ticket-items">
+              <li th:each="line : ${ticket.items()}">
+                <span th:text="|${line.quantity()} × ${line.itemName()}|">1 × Phở bò</span>
+                <small th:text="|${line.preparationMinutes()} phút / món|">12 phút / món</small>
+              </li>
+            </ul>
+            <div class="ticket-actions">
+              <a class="text-link" th:href="@{/orders/{id}(id=${ticket.id()})}">Chi tiết đơn</a>
+              <form th:if="${ticket.status() == 'CREATED'}"
+                    th:action="@{/orders/{id}/status(id=${ticket.id()})}" method="post">
+                <input type="hidden" name="status" value="PREPARING">
+                <button type="submit">Bếp nhận đơn</button>
+              </form>
+              <form th:if="${ticket.status() == 'PREPARING'}"
+                    th:action="@{/orders/{id}/status(id=${ticket.id()})}" method="post">
+                <input type="hidden" name="status" value="READY">
+                <button type="submit">Món đã sẵn sàng</button>
+              </form>
+              <form th:if="${ticket.status() == 'READY'}"
+                    th:action="@{/orders/{id}/status(id=${ticket.id()})}" method="post">
+                <input type="hidden" name="status" value="SERVED">
+                <button type="submit">Bàn đã nhận món</button>
+              </form>
+            </div>
+          </div>
+        </article>
+      </div>
+      <p class="empty-state" th:if="${#lists.isEmpty(kitchenQueue)}">Chưa có đơn đang chờ bếp. Đơn mới sẽ xuất hiện tại đây.</p>
+    </section>
+
+    <div class="columns">
+      <section class="panel tables-panel" id="tables" aria-labelledby="tables-title">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">KHU VỰC A–C</p>
+            <h2 id="tables-title">Bàn trong nhà</h2>
+          </div>
+          <span class="count" th:text="|${#lists.size(tables)} bàn|">0 bàn</span>
+        </div>
+        <div class="table-grid">
+          <article class="table-tile"
+                   th:each="table : ${tables}"
+                   th:classappend="${' status-' + #strings.toLowerCase(table.status())}">
+            <span class="table-number" th:text="${table.tableNumber()}">A01</span>
+            <span class="table-seats" th:text="|${table.seats()} chỗ|">2 chỗ</span>
+            <span class="table-status" th:text="${table.status()}">AVAILABLE</span>
+            <div class="table-wait"
+                 th:each="ticket : ${kitchenQueue}"
+                 th:if="${ticket.tableId() == table.id()}">
+              <strong th:if="${ticket.status() == 'READY'}">Món đã sẵn sàng</strong>
+              <strong th:if="${ticket.status() != 'READY'}"
+                      th:text="|Báo khách: khoảng ${ticket.estimatedWaitMinutes()} phút|">Khoảng 15 phút</strong>
+            </div>
+            <form class="table-state-form"
+                  th:action="@{/tables/{id}/status(id=${table.id()})}"
+                  method="post">
+              <input type="hidden" name="status"
+                     th:value="${table.status() == 'OCCUPIED' ? 'AVAILABLE' : 'OCCUPIED'}">
+              <button type="submit"
+                      th:attr="aria-label=|Cập nhật trạng thái bàn ${table.tableNumber()}|"
+                      th:text="${table.status() == 'OCCUPIED' ? 'Mở bàn' : 'Nhận khách'}">
+                Nhận khách
+              </button>
+            </form>
+          </article>
+        </div>
+        <div class="legend">
+          <span><i class="legend-dot available"></i>Còn trống</span>
+          <span><i class="legend-dot occupied"></i>Đang dùng</span>
+          <span><i class="legend-dot reserved"></i>Đã đặt</span>
+        </div>
+      </section>
+
+      <section class="panel order-panel" id="new-order" aria-labelledby="order-title">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">PHỤC VỤ TẠI BÀN</p>
+            <h2 id="order-title">Mở đơn mới</h2>
+          </div>
+          <span class="ticket-mark" aria-hidden="true">#</span>
+        </div>
+        <form th:action="@{/orders}" th:object="${orderForm}" method="post">
+          <label for="tableId">Bàn</label>
+          <select id="tableId" th:field="*{tableId}" required>
+            <option value="">Chọn bàn còn trống</option>
+            <option th:each="table : ${tables}"
+                    th:if="${table.status() == 'AVAILABLE'}"
+                    th:value="${table.id()}"
+                    th:text="|${table.tableNumber()} · ${table.seats()} chỗ|"></option>
+          </select>
+          <p class="field-error" th:errors="*{tableId}"></p>
+
+          <fieldset class="menu-picker">
+            <legend>Chọn món và số lượng</legend>
+            <div class="order-menu-row" th:each="item, stat : ${menuItems}">
+              <label class="item-check">
+                <input type="checkbox" th:field="*{items[__${stat.index}__].selected}">
+                <span class="item-check-copy">
+                  <strong th:text="${item.name()}">Phở bò</strong>
+                  <small th:text="|${item.category()} · ${item.preparationMinutes()} phút|">Món chính · 12 phút</small>
+                </span>
+              </label>
+              <strong class="dish-price"
+                      th:text="|${#numbers.formatDecimal(item.price(), 0, 'COMMA', 0, 'POINT')} đ|">69.000 đ</strong>
+              <input type="hidden"
+                     th:field="*{items[__${stat.index}__].menuItemId}"
+                     th:value="${item.id()}">
+              <div class="quantity-control">
+                <label class="quantity-label" th:for="${'qty-' + stat.index}">SL</label>
+                <input class="quantity-input" type="number" min="1"
+                       th:id="${'qty-' + stat.index}"
+                       th:field="*{items[__${stat.index}__].quantity}">
+              </div>
+            </div>
+          </fieldset>
+          <p class="field-error" th:if="${#fields.hasErrors('items')}" th:errors="*{items}"></p>
+          <p class="field-error" th:if="${#fields.hasGlobalErrors()}" th:each="error : ${#fields.globalErrors()}"
+             th:text="${error}"></p>
+
+          <label for="paymentMethod">Thanh toán</label>
+          <select id="paymentMethod" th:field="*{paymentMethod}">
+            <option value="CASH">Tiền mặt</option>
+            <option value="DEMO_CARD">Thẻ mô phỏng</option>
+          </select>
+          <button type="submit">Tạo đơn và xem chi tiết</button>
+        </form>
+        <p class="form-footnote">Giá và thời gian chế biến được lấy lại từ dịch vụ thực đơn.</p>
+      </section>
+    </div>
+
+    <section class="menu-section" id="menu" aria-labelledby="menu-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">MÓN ĐANG PHỤC VỤ</p>
+          <h2 id="menu-title">Thực đơn hôm nay</h2>
+        </div>
+      </div>
+      <div class="menu-list">
+        <article class="menu-row" th:each="item : ${menuItems}">
+          <div class="dish-stamp" aria-hidden="true"
+               th:text="${#strings.substring(item.name(), 0, 1)}">P</div>
+          <div class="dish-copy">
+            <span class="dish-category" th:text="${item.category()}">Món chính</span>
+            <h3 th:text="${item.name()}">Phở bò</h3>
+            <p th:text="${item.description()}">Mô tả món</p>
+          </div>
+          <span class="prep-time" th:text="|${item.preparationMinutes()} phút|">12 phút</span>
+          <strong class="dish-price"
+                  th:text="|${#numbers.formatDecimal(item.price(), 0, 'COMMA', 0, 'POINT')} đ|">69.000 đ</strong>
+        </article>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

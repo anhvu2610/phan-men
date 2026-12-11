@@ -1,0 +1,10 @@
+spring:
+  thymeleaf:
+    cache: true
+services:
+  menu:
+    base-url: ${MENU_SERVICE_URL}
+  tables:
+    base-url: ${TABLE_SERVICE_URL}
+  orders:
+    base-url: ${ORDER_SERVICE_URL}

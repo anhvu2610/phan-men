@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="|Đơn #${order.id()} · Bếp &amp; Bàn|">Chi tiết đơn · Bếp &amp; Bàn</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<main class="document-shell">
+  <a class="back-link" th:href="@{/}">← Trở về điều hành</a>
+  <header class="document-head">
+    <div>
+      <p class="eyebrow">CHI TIẾT PHIẾU</p>
+      <h1 th:text="|Đơn #${order.id()}|">Đơn #1</h1>
+      <p class="lede" th:text="|Bàn ${order.tableId()} · ${#temporals.format(order.createdAt(), 'dd/MM/yyyy HH:mm')}|">
+        Bàn A01 · 05/12/2026 10:00
+      </p>
+    </div>
+    <span class="status-stamp" th:classappend="${' status-' + #strings.toLowerCase(order.status())}"
+          th:text="${order.status()}">CREATED</span>
+  </header>
+
+  <section class="detail-grid">
+    <div class="panel">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">CÁC MÓN TRONG ĐƠN</p>
+          <h2>Chi tiết món</h2>
+        </div>
+        <a class="text-link" th:href="@{/orders/{id}/invoice(id=${order.id()})}">Xem hóa đơn</a>
+      </div>
+      <div class="detail-lines">
+        <div class="detail-line" th:each="line : ${order.items()}">
+          <div>
+            <strong th:text="${line.itemName()}">Phở bò</strong>
+            <small th:text="|${line.quantity()} × ${#numbers.formatDecimal(line.unitPrice(), 0, 'COMMA', 0, 'POINT')} đ · ${line.preparationMinutes()} phút / món|">
+              1 × 69.000 đ · 12 phút / món
+            </small>
+          </div>
+          <strong th:text="|${#numbers.formatDecimal(line.lineTotal(), 0, 'COMMA', 0, 'POINT')} đ|">
+            69.000 đ
+          </strong>
+        </div>
+        <div class="detail-total">
+          <span>Tổng cộng</span>
+          <strong th:text="|${#numbers.formatDecimal(order.totalAmount(), 0, 'COMMA', 0, 'POINT')} đ|">69.000 đ</strong>
+        </div>
+      </div>
+      <dl class="order-facts">
+        <div><dt>Thời gian chế biến</dt><dd th:text="|${order.estimatedPreparationMinutes()} phút|">12 phút</dd></div>
+        <div><dt>Thanh toán</dt><dd th:text="|${order.paymentMethod()} · ${order.paymentStatus()}|">CASH · PENDING</dd></div>
+        <div th:if="${order.queuePosition() > 0}">
+          <dt>Thứ tự bếp</dt>
+          <dd th:text="|#${order.queuePosition()} · còn khoảng ${order.estimatedWaitMinutes()} phút|">#1 · 12 phút</dd>
+        </div>
+      </dl>
+    </div>
+
+    <aside class="panel status-panel">
+      <p class="eyebrow">CẬP NHẬT PHỤC VỤ</p>
+      <h2>Trạng thái đơn</h2>
+      <p class="lede" th:if="${order.status() == 'CREATED'}">Đơn đang chờ bếp nhận theo thứ tự.</p>
+      <p class="lede" th:if="${order.status() == 'PREPARING'}">Bếp đang chế biến; bàn có thể xem thời gian dự kiến.</p>
+      <p class="lede" th:if="${order.status() == 'READY'}">Món đã sẵn sàng để mang ra bàn.</p>
+      <p class="lede" th:if="${order.status() == 'SERVED'}">Khách đã nhận món. Có thể hoàn tất đơn hoặc ghi nhận đánh giá.</p>
+      <p class="lede" th:if="${order.status() == 'COMPLETED'}">Đơn đã hoàn tất.</p>
+      <form th:if="${order.status() == 'CREATED' or order.status() == 'PREPARING' or order.status() == 'READY' or order.status() == 'SERVED'}"
+            th:action="@{/orders/{id}/status(id=${order.id()})}" method="post">
+        <input type="hidden" name="status"
+               th:value="${order.status() == 'CREATED' ? 'PREPARING' :
+                          (order.status() == 'PREPARING' ? 'READY' :
+                          (order.status() == 'READY' ? 'SERVED' : 'COMPLETED'))}">
+        <button type="submit"
+                th:text="${order.status() == 'CREATED' ? 'Bếp nhận đơn' :
+                          (order.status() == 'PREPARING' ? 'Món đã sẵn sàng' :
+                          (order.status() == 'READY' ? 'Bàn đã nhận món' : 'Hoàn tất đơn'))}">
+          Cập nhật trạng thái
+        </button>
+      </form>
+    </aside>
+  </section>
+
+  <section class="panel review-panel">
+    <p class="eyebrow">Ý KIẾN THỰC KHÁCH</p>
+    <h2>Đánh giá sau bữa ăn</h2>
+    <div class="saved-review" th:if="${order.review() != null}">
+      <strong th:text="|${order.review().rating()} / 5 · ${order.review().customerName() ?: 'Khách tại bàn'}|">5 / 5</strong>
+      <p th:if="${order.review().comment() != null and !#strings.isEmpty(order.review().comment())}"
+         th:text="${order.review().comment()}">Món ăn ngon</p>
+      <small th:text="${#temporals.format(order.review().createdAt(), 'dd/MM/yyyy HH:mm')}">05/12/2026</small>
+    </div>
+    <form class="review-form"
+          th:if="${(order.status() == 'SERVED' or order.status() == 'COMPLETED') and order.review() == null}"
+          th:action="@{/orders/{id}/reviews(id=${order.id()})}"
+          th:object="${reviewForm}" method="post">
+      <div class="review-fields">
+        <div>
+          <label for="customerName">Tên khách (không bắt buộc)</label>
+          <input id="customerName" type="text" maxlength="120" th:field="*{customerName}">
+          <p class="field-error" th:errors="*{customerName}"></p>
+        </div>
+        <div>
+          <label for="rating">Mức hài lòng</label>
+          <select id="rating" th:field="*{rating}" required>
+            <option value="">Chọn số sao</option>
+            <option value="5">5 · Rất hài lòng</option>
+            <option value="4">4 · Hài lòng</option>
+            <option value="3">3 · Bình thường</option>
+            <option value="2">2 · Chưa hài lòng</option>
+            <option value="1">1 · Không hài lòng</option>
+          </select>
+          <p class="field-error" th:errors="*{rating}"></p>
+        </div>
+      </div>
+      <label for="comment">Ghi chú của khách</label>
+      <textarea id="comment" rows="3" maxlength="500" th:field="*{comment}"></textarea>
+      <p class="field-error" th:errors="*{comment}"></p>
+      <button type="submit">Lưu đánh giá</button>
+    </form>
+    <p class="empty-state" th:if="${order.review() == null and order.status() != 'SERVED' and order.status() != 'COMPLETED'}">
+      Có thể ghi nhận đánh giá sau khi bàn đã nhận món.
+    </p>
+  </section>
+</main>
+</body>
+</html>

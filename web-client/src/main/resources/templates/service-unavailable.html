@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dịch vụ tạm thời gián đoạn | Bếp &amp; Bàn</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<main class="workspace">
+  <section class="panel" role="alert">
+    <p class="eyebrow">KẾT NỐI DỊCH VỤ</p>
+    <h1>Chưa tải được dữ liệu</h1>
+    <p class="lede" th:text="${message}">Hãy thử lại sau.</p>
+    <a class="nav-link" th:href="@{/}">Tải lại trang</a>
+  </section>
+</main>
+</body>
+</html>
